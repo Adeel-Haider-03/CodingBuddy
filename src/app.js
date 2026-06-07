@@ -1,52 +1,79 @@
+require("dotenv").config();
 const express = require("express");
-const connectDB = require("./config/database");
+const cors = require("cors");
+const helmet = require("helmet");
+const compression = require("compression");
+const morgan = require("morgan");
 const cookieParser = require("cookie-parser");
-const User = require("./models/user");
+const path = require("path");
+
+const {
+  notFoundHandler,
+  globalErrorHandler,
+} = require("./middlewares/errorHandler");
+const { apiLimiter } = require("./middlewares/rateLimiter");
+const { requestId, morganRequestId } = require("./middlewares/requestId");
 
 const app = express();
 
-app.use(express.json());
+// ── Request ID (correlation) ──
+app.use(requestId);
 
+// ── Security ──
+app.use(helmet());
+app.use(
+  cors({
+    origin: process.env.CORS_ORIGIN || "http://localhost:5173",
+    credentials: true,
+  }),
+);
+
+// ── Body parsing ──
+app.use(express.json({ limit: "10kb" }));
 app.use(cookieParser());
 
-const authRouter = require("./routes/auth");
-const profileRouter = require("./routes/profile");
-const connectionRouter = require("./routes/connection");
-const userRouter = require("./routes/userRequests");
-const feedRouter = require("./routes/feed");
+// ── Compression ──
+app.use(compression());
 
-app.use("/", authRouter);
-app.use("/", feedRouter);
-app.use("/", profileRouter);
-app.use("/", connectionRouter);
-app.use("/", userRouter);
+// ── Request logging (with request ID) ──
+if (process.env.NODE_ENV !== "test") {
+  morganRequestId(morgan);
+  app.use(morgan(":method :url :status :response-time ms [:requestId]"));
+}
 
-// app.get('/getUser',async(req,res)=>{
-//     try {
-//         //find all documents
-//      //   const users=await User.find({});
+// ── Rate limiting ──
+app.use("/api", apiLimiter);
 
-//     //return all documents with specific thing
-//    // const users=await User.find({emailId:"adeel@gmail.com"})
-//    //return one document
-// //    const user = await User.findOne({lastName:"Haider"})
-// //         res.send(user)
-
-// const email=req.body.emailId
-// const user=await User.findOne({emailId:email})
-// res.send(user)
-//     } catch (error) {
-//         res.send("error fetching users")
-//     }
-// })
-
-connectDB()
-  .then(() => {
-    console.log("Database connected successfully");
-    app.listen(3000, () => {
-      console.log("Server is running on port 3000");
-    });
-  })
-  .catch((err) => {
-    console.error("Database connection failed", err);
+// ── Health check ──
+app.get("/api/health", (req, res) => {
+  res.json({
+    success: true,
+    message: "CodingBuddy API is running",
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
   });
+});
+
+// ── API Routes (v1) ──
+app.use("/api/v1/auth", require("./routes/auth"));
+app.use("/api/v1/profile", require("./routes/profile"));
+app.use("/api/v1/connection", require("./routes/connection"));
+app.use("/api/v1/user", require("./routes/userRequests"));
+app.use("/api/v1/feed", require("./routes/feed"));
+app.use("/api/v1/chat", require("./routes/chat"));
+app.use("/api/v1/notifications", require("./routes/notification"));
+app.use("/api/v1/ai", require("./routes/ai"));
+
+// ── Serve React frontend in production ──
+if (process.env.NODE_ENV === "production") {
+  app.use(express.static(path.join(__dirname, "../client/dist")));
+  app.get("*", (req, res) => {
+    res.sendFile(path.join(__dirname, "../client/dist/index.html"));
+  });
+}
+
+// ── Error handling ──
+app.use(notFoundHandler);
+app.use(globalErrorHandler);
+
+module.exports = app;

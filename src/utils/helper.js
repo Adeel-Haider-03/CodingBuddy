@@ -3,17 +3,21 @@ const validator = require("validator");
 const validateSignupData = (reqData) => {
   const { firstName, lastName, emailId, password } = reqData;
 
-  if (!firstName) {
-    throw new Error("First name is required");
-  } else if (!lastName) {
-    throw new Error("Last name is required");
-  } else if (!emailId || !validator.isEmail(emailId)) {
-    throw new Error("Valid email is required");
-  } else if (!password || !validator.isStrongPassword(password)) {
-    throw new Error("Password must be strong");
-  } else {
-    return true;
+  if (!firstName || firstName.trim().length < 2) {
+    throw new Error("First name is required (min 2 characters)");
   }
+  if (!lastName || lastName.trim().length < 2) {
+    throw new Error("Last name is required (min 2 characters)");
+  }
+  if (!emailId || !validator.isEmail(emailId)) {
+    throw new Error("Valid email is required");
+  }
+  if (!password || !validator.isStrongPassword(password)) {
+    throw new Error(
+      "Password must have 8+ chars, uppercase, lowercase, number, and symbol",
+    );
+  }
+  return true;
 };
 
 const validateLoginData = (reqData) => {
@@ -21,21 +25,30 @@ const validateLoginData = (reqData) => {
 
   if (!emailId || !validator.isEmail(emailId)) {
     throw new Error("Valid email is required");
-  } else if (!password) {
-    throw new Error("Password required");
-  } else {
-    return true;
   }
+  if (!password) {
+    throw new Error("Password is required");
+  }
+  return true;
 };
 
 const validateUpdate = (reqData) => {
-  const allowedUpdate = ["firstName", "lastName", "gender", "skills", "age"];
+  const allowedFields = [
+    "firstName",
+    "lastName",
+    "gender",
+    "skills",
+    "age",
+    "about",
+    "githubUrl",
+    "linkedinUrl",
+    "portfolioUrl",
+  ];
 
-  const isUpdateAllowed = Object.keys(reqData).every((field) =>
-    allowedUpdate.includes(field),
+  const isAllowed = Object.keys(reqData).every((field) =>
+    allowedFields.includes(field),
   );
-
-  return isUpdateAllowed;
+  return isAllowed;
 };
 
 module.exports = { validateSignupData, validateLoginData, validateUpdate };

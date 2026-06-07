@@ -2,73 +2,116 @@ const express = require("express");
 const profileRouter = express.Router();
 const { userAuth } = require("../middlewares/userAuth");
 const { validateUpdate } = require("../utils/helper");
-const User = require("../models/user");
 const bcrypt = require("bcrypt");
+const AppError = require("../utils/AppError");
+const { upload } = require("../config/cloudinary");
 
-profileRouter.get("/profile/view", userAuth, async (req, res) => {
-  try {
-    //we get user from req attached in middleware
-    const user = req.user;
-    res.send(user);
-  } catch (error) {
-    res.send("ERROR:" + error.message);
-  }
+// View own profile
+profileRouter.get("/view", userAuth, async (req, res) => {
+  res.json({
+    success: true,
+    data: req.user,
+  });
 });
 
-profileRouter.patch("/profile/update", userAuth, async (req, res) => {
+// Update profile fields
+profileRouter.patch("/update", userAuth, async (req, res, next) => {
   try {
     if (!validateUpdate(req.body)) {
-      throw new Error("update not allowed");
-    } else {
-      const loggedInUser = req.user;
-      Object.keys(req.body).forEach(
-        (field) => (loggedInUser[field] = req.body[field]),
+      throw new AppError(
+        "Invalid fields. Allowed: firstName, lastName, gender, skills, age, about, githubUrl, linkedinUrl, portfolioUrl",
+        400,
       );
-
-      await loggedInUser.save();
     }
 
-    //await User.findByIdAndUpdate("68321c6d9f49640a83f33e96",{lastName:"Don"})
+    const user = req.user;
+    Object.keys(req.body).forEach((field) => (user[field] = req.body[field]));
+    await user.save();
 
-    // await User.findOneAndUpdate({lastName:"Boss"},{lastName:"Don"})
-    res.send("updated successfully");
+    res.json({
+      success: true,
+      message: "Profile updated successfully",
+      data: user,
+    });
   } catch (error) {
-    res.send("update not successful" + error.message);
+    next(error);
   }
 });
 
-profileRouter.delete("/deleteUser", async (req, res) => {
-  try {
-    //  await User.deleteOne({emailId:"khan@gmail.com"}) //Deletes the first document that matches conditions from the collection
+// Upload profile photo via Cloudinary
+profileRouter.patch(
+  "/photo",
+  userAuth,
+  upload.single("photo"),
+  async (req, res, next) => {
+    try {
+      if (!req.file) {
+        throw new AppError("No photo uploaded", 400);
+      }
 
-    await User.findByIdAndDelete("6832112d3b3ab1cf41d4f306");
-    res.send("user deleted successfully");
-  } catch (error) {
-    res.send("user not deleted succesfully");
-  }
-});
+      const user = req.user;
+      user.photoUrl = req.file.path; // Cloudinary URL
+      await user.save();
 
-profileRouter.patch("/profile/changePassword", userAuth, async (req, res) => {
+      res.json({
+        success: true,
+        message: "Photo uploaded successfully",
+        data: { photoUrl: user.photoUrl },
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+// Change password
+profileRouter.patch("/changePassword", userAuth, async (req, res, next) => {
   try {
     const user = req.user;
     const { password, newPassword, confirmPassword } = req.body;
 
-    const isValidPassword = await user.validatePassword(password);
-
-    if (!isValidPassword) {
-      throw new Error("old password is incorrect");
-    } else if (password === newPassword) {
-      throw new Error("new password cannot be same as old password");
-    } else {
-      if (newPassword !== confirmPassword) {
-        throw new Error("new password and confirm password do not match");
-      }
-      user.password = await bcrypt.hash(newPassword, 10);
-      await user.save();
-      res.send("password changed successfully");
+    if (!password || !newPassword || !confirmPassword) {
+      throw new AppError("All password fields are required", 400);
     }
+
+    const isValidPassword = await user.validatePassword(password);
+    if (!isValidPassword) {
+      throw new AppError("Current password is incorrect", 401);
+    }
+
+    if (password === newPassword) {
+      throw new AppError("New password must be different from current", 400);
+    }
+
+    if (newPassword !== confirmPassword) {
+      throw new AppError("New password and confirmation do not match", 400);
+    }
+
+    user.password = await bcrypt.hash(newPassword, 10);
+    await user.save();
+
+    res.json({
+      success: true,
+      message: "Password changed successfully",
+    });
   } catch (error) {
-    res.send("password change failed: " + error.message);
+    next(error);
+  }
+});
+
+// Delete own account (authenticated)
+profileRouter.delete("/delete", userAuth, async (req, res, next) => {
+  try {
+    await req.user.deleteOne();
+
+    res.cookie("token", null, { expires: new Date(0), httpOnly: true });
+
+    res.json({
+      success: true,
+      message: "Account deleted successfully",
+    });
+  } catch (error) {
+    next(error);
   }
 });
 

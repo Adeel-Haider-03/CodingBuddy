@@ -2,76 +2,107 @@ const express = require("express");
 const connectionRouter = express.Router();
 const { userAuth } = require("../middlewares/userAuth");
 const ConnectionRequest = require("../models/connectionRequest");
+const Notification = require("../models/notification");
 const User = require("../models/user");
+const AppError = require("../utils/AppError");
+const { getIO, getOnlineUsers } = require("../config/socket");
 
+// Send connection request (interested / ignored)
 connectionRouter.post(
-  "/sendConnection/:status/:toUserId",
+  "/send/:status/:toUserId",
   userAuth,
-  async (req, res) => {
-    //we get user because we have attach user to request in middleware
+  async (req, res, next) => {
     try {
       const fromUser = req.user;
-
-      const toUser = await User.findById(req.params.toUserId); //find the user to whom connection request is to be sent
-      if (!toUser) {
-        return res.status(404).send({ message: "User not found" });
-      }
-      const status = req.params.status; //interested,ignored
-
-      // if(fromUser._id.equals(toUser._id)){
-      //         return res.status(400).send({message:"You cannot send connection request to yourself"})
-      //     }
+      const { status, toUserId } = req.params;
 
       const allowedStatus = ["interested", "ignored"];
       if (!allowedStatus.includes(status)) {
-        return res.status(400).send({ message: "Invalid status type" });
+        throw new AppError(
+          "Invalid status. Allowed: interested, ignored",
+          400,
+        );
       }
 
-      const checkConnection = await ConnectionRequest.findOne({
+      const toUser = await User.findById(toUserId);
+      if (!toUser) {
+        throw new AppError("User not found", 404);
+      }
+
+      // Check for existing connection in either direction
+      const existing = await ConnectionRequest.findOne({
         $or: [
-          //used to check multiple conditions to see if it satisfy any one of them
-          { fromUserId: fromUser._id, toUserId: toUser._id }, //from user to other
-          { fromUserId: toUser._id, toUserId: fromUser._id }, //from other to User
+          { fromUserId: fromUser._id, toUserId: toUser._id },
+          { fromUserId: toUser._id, toUserId: fromUser._id },
         ],
       });
 
-      if (checkConnection) {
-        return res.status(400).send({ message: "Connection already exist" });
+      if (existing) {
+        throw new AppError("Connection already exists between these users", 400);
       }
 
-      //create a connection request
-      const connectionRequest = new ConnectionRequest({
+      const connectionRequest = await ConnectionRequest.create({
         fromUserId: fromUser._id,
         toUserId: toUser._id,
-        status: status,
+        status,
       });
-      // console.log(connectionRequest);
 
-      await connectionRequest.save();
-      res.send({
-        message: "Connection request sent successfully",
-        connectionRequest,
+      // Push real-time notification if status is "interested"
+      if (status === "interested") {
+        const notification = await Notification.create({
+          userId: toUser._id,
+          fromUserId: fromUser._id,
+          type: "connection_request",
+          message: `${fromUser.firstName} ${fromUser.lastName} is interested in connecting with you`,
+        });
+
+        try {
+          const io = getIO();
+          const onlineUsers = getOnlineUsers();
+          if (onlineUsers.has(toUserId)) {
+            const populated = await notification.populate(
+              "fromUserId",
+              "firstName lastName photoUrl",
+            );
+            io.to(`user:${toUserId}`).emit(
+              "notification:new",
+              populated,
+            );
+          }
+        } catch (socketErr) {
+          // Socket not initialized yet — notification saved to DB anyway
+        }
+      }
+
+      res.status(201).json({
+        success: true,
+        message:
+          status === "interested"
+            ? `Connection request sent to ${toUser.firstName}`
+            : `${toUser.firstName} ignored`,
+        data: connectionRequest,
       });
     } catch (error) {
-      res.send({ message: error.message });
+      next(error);
     }
   },
 );
 
+// Respond to a connection request (accepted / rejected)
 connectionRouter.post(
-  "/respondConnection/:status/:requestId",
+  "/respond/:status/:requestId",
   userAuth,
-  async (req, res) => {
+  async (req, res, next) => {
     try {
       const loggedInUser = req.user;
-      const status = req.params.status;
-      const requestId = req.params.requestId;
+      const { status, requestId } = req.params;
 
       const allowedStatus = ["accepted", "rejected"];
       if (!allowedStatus.includes(status)) {
-        return res.status(400).send({ message: "Invalid status type" });
+        throw new AppError("Invalid status. Allowed: accepted, rejected", 400);
       }
 
+      // Find the pending request where current user is the recipient
       const connectionRequest = await ConnectionRequest.findOne({
         fromUserId: requestId,
         toUserId: loggedInUser._id,
@@ -79,19 +110,47 @@ connectionRouter.post(
       });
 
       if (!connectionRequest) {
-        return res
-          .status(404)
-          .send({ message: "No Connection request not found" });
+        throw new AppError("Connection request not found", 404);
       }
 
       connectionRequest.status = status;
       await connectionRequest.save();
-      res.send({
-        message: "Connection request responded successfully",
-        connectionRequest,
+
+      // Push notification on acceptance
+      if (status === "accepted") {
+        const notification = await Notification.create({
+          userId: connectionRequest.fromUserId,
+          fromUserId: loggedInUser._id,
+          type: "connection_accepted",
+          message: `${loggedInUser.firstName} ${loggedInUser.lastName} accepted your connection request!`,
+        });
+
+        try {
+          const io = getIO();
+          const onlineUsers = getOnlineUsers();
+          const targetId = connectionRequest.fromUserId.toString();
+          if (onlineUsers.has(targetId)) {
+            const populated = await notification.populate(
+              "fromUserId",
+              "firstName lastName photoUrl",
+            );
+            io.to(`user:${targetId}`).emit(
+              "notification:new",
+              populated,
+            );
+          }
+        } catch (socketErr) {
+          // Socket not initialized — notification saved to DB
+        }
+      }
+
+      res.json({
+        success: true,
+        message: `Connection request ${status}`,
+        data: connectionRequest,
       });
     } catch (error) {
-      res.send({ message: error.message });
+      next(error);
     }
   },
 );
