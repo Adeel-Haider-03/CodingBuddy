@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { aiChatAssist } from "../services/api";
 import { motion, AnimatePresence } from "framer-motion";
 
-export default function AiChatAssistant({ onClose }) {
+export default function AiChatAssistant({ onClose, inline = false }) {
   const [messages, setMessages] = useState([
     { role: "ai", text: "Hey! I'm your coding assistant 🤖\n\nI can help you:\n• **Explain code** — paste any snippet\n• **Generate code** — describe what you need\n• **Debug** — share error messages\n\nWhat can I help with?" },
   ]);
@@ -68,10 +68,10 @@ export default function AiChatAssistant({ onClose }) {
 
   return (
     <motion.div
-      className="ai-assistant-panel"
-      initial={{ x: 400, opacity: 0 }}
-      animate={{ x: 0, opacity: 1 }}
-      exit={{ x: 400, opacity: 0 }}
+      className={inline ? "inline-ai-chat" : "ai-assistant-panel"}
+      initial={inline ? { opacity: 0, y: 20 } : { x: 400, opacity: 0 }}
+      animate={inline ? { opacity: 1, y: 0 } : { x: 0, opacity: 1 }}
+      exit={inline ? { opacity: 0, y: -20 } : { x: 400, opacity: 0 }}
       transition={{ type: "spring", damping: 25, stiffness: 200 }}
     >
       <div className="ai-assistant-header">

@@ -22,7 +22,9 @@ export default function Navbar() {
   return (
     <nav className="navbar">
       <div className="container navbar-inner">
-        <NavLink to="/feed" className="navbar-brand">⚡ CodingBuddy</NavLink>
+        <NavLink to="/feed" className="navbar-brand">
+          ⚡ CodingBuddy
+        </NavLink>
         <div className="navbar-links">
           <NavLink to="/feed" className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
             Discover

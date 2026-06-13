@@ -4,8 +4,6 @@ import { getConversations, getChatHistory, markChatRead } from "../services/api"
 import { useSocket } from "../context/SocketContext";
 import { useAuth } from "../context/AuthContext";
 import { AnimatePresence } from "framer-motion";
-import AiChatAssistant from "../components/AiChatAssistant";
-
 export default function Chat() {
   const { userId: activeId } = useParams();
   const { user } = useAuth();
@@ -18,7 +16,6 @@ export default function Chat() {
   const [activeUser, setActiveUser] = useState(null);
   const [typing, setTyping] = useState(false);
   const [loadingConvos, setLoadingConvos] = useState(true);
-  const [showAi, setShowAi] = useState(false);
   const messagesEndRef = useRef(null);
   const typingTimeout = useRef(null);
 
@@ -192,14 +189,6 @@ export default function Chat() {
                   </div>
                 </>
               )}
-              <button
-                className="btn btn-ghost btn-sm"
-                onClick={() => setShowAi(!showAi)}
-                style={{ marginLeft: "auto", fontSize: "0.85rem" }}
-                title="Toggle AI Assistant"
-              >
-                🤖 AI
-              </button>
             </div>
 
             <div className="chat-messages">
@@ -234,10 +223,6 @@ export default function Chat() {
           </>
         )}
       </div>
-
-      <AnimatePresence>
-        {showAi && <AiChatAssistant onClose={() => setShowAi(false)} />}
-      </AnimatePresence>
     </div>
   );
 }

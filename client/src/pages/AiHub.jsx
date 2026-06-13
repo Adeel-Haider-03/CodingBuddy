@@ -3,12 +3,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import { aiMatch, aiBio, aiResumeReview, aiProjectIdeas } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { updateProfile } from "../services/api";
+import AiChatAssistant from "../components/AiChatAssistant";
 import toast from "react-hot-toast";
 
 const features = [
   { id: "match", icon: "🎯", title: "AI Developer Match", desc: "Find the best collaborators for your stack", color: "#a855f7" },
   { id: "bio", icon: "✍️", title: "AI Bio Generator", desc: "Generate a killer developer bio from your skills", color: "#00d2ff" },
-  { id: "resume", icon: "📄", title: "AI Resume Review", desc: "Get your profile reviewed by AI career coach", color: "#00b894" },
+  { id: "chat", icon: "💬", title: "AI Code Assistant", desc: "Your personal coding pair programmer", color: "#10b981" },
   { id: "projects", icon: "🚀", title: "AI Project Ideas", desc: "Discover projects you should build next", color: "#ff6b6b" },
 ];
 
@@ -40,9 +41,8 @@ export default function AiHub() {
           res = await aiBio(bioTone);
           setResult(res.data.data.bio);
           break;
-        case "resume":
-          res = await aiResumeReview();
-          setResult(res.data.data.review);
+        case "chat":
+          // Handled by inline component
           break;
         case "projects":
           res = await aiProjectIdeas(projectFocus);
@@ -113,7 +113,7 @@ export default function AiHub() {
               <motion.div
                 className={`ai-feature-card ${active === f.id ? "active" : ""}`}
                 onClick={() => {
-                  if (f.id === "bio" || f.id === "projects") {
+                  if (f.id === "bio" || f.id === "projects" || f.id === "chat") {
                     setActive(active === f.id ? null : f.id);
                     if (active === f.id) setResult("");
                   } else {
@@ -155,6 +155,13 @@ export default function AiHub() {
                     <button className="btn btn-primary btn-sm" onClick={() => handleFeature("projects")} disabled={loading}>
                       {loading ? "Thinking..." : "Get Ideas"}
                     </button>
+                  </motion.div>
+                )}
+                
+                {/* Inline AI Chat */}
+                {active === f.id && f.id === "chat" && (
+                  <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
+                    <AiChatAssistant inline={true} onClose={() => setActive(null)} />
                   </motion.div>
                 )}
               </AnimatePresence>
