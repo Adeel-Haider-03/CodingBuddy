@@ -7,6 +7,15 @@ const morgan = require("morgan");
 const cookieParser = require("cookie-parser");
 const path = require("path");
 
+const app = express();
+
+app.use(
+  cors({
+    origin: process.env.CORS_ORIGIN || "http://localhost:5173",
+    credentials: true,
+  }),
+);
+
 const {
   notFoundHandler,
   globalErrorHandler,
@@ -14,19 +23,11 @@ const {
 const { apiLimiter } = require("./middlewares/rateLimiter");
 const { requestId, morganRequestId } = require("./middlewares/requestId");
 
-const app = express();
-
 // ── Request ID (correlation) ──
 app.use(requestId);
 
 // ── Security ──
 app.use(helmet());
-app.use(
-  cors({
-    origin: process.env.CORS_ORIGIN || "http://localhost:5173",
-    credentials: true,
-  }),
-);
 
 // ── Body parsing ──
 app.use(express.json({ limit: "10kb" }));
