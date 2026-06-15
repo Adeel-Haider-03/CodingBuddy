@@ -22,7 +22,7 @@ connectDB()
 
     server.listen(PORT, () => {
       logger.info(
-        `🚀 Server running on port ${PORT} in ${process.env.NODE_ENV || "development"} mode`,
+        `Server running on port ${PORT} in ${process.env.NODE_ENV || "development"} mode`,
       );
       logger.info(`📡 Socket.io ready for connections`);
       logger.info(`🔗 API: http://localhost:${PORT}/api/v1`);

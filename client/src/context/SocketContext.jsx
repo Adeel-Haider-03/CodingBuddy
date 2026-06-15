@@ -1,4 +1,11 @@
-import { createContext, useContext, useEffect, useState, useRef, useCallback } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useRef,
+  useCallback,
+} from "react";
 import { io } from "socket.io-client";
 import { useAuth } from "./AuthContext";
 
@@ -22,7 +29,7 @@ export const SocketProvider = ({ children }) => {
       return;
     }
 
-    const newSocket = io(window.location.origin, {
+    const newSocket = io(import.meta.env.VITE_API_URL, {
       withCredentials: true,
       transports: ["websocket", "polling"],
       // ── Auto-reconnection config ──
