@@ -15,7 +15,7 @@ RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
 # Install production dependencies only
 COPY package*.json ./
-RUN npm ci --only=production && npm cache clean --force
+RUN npm ci --omit=dev --legacy-peer-deps && npm cache clean --force
 
 # Copy backend source
 COPY src/ ./src/
