@@ -3,6 +3,7 @@ const ConnectionRequest = require("../models/connectionRequest");
 const Notification = require("../models/notification");
 const User = require("../models/user");
 const Message = require("../models/message");
+const { removeExpiredDemoUsers } = require("../utils/demo");
 const logger = require("../config/logger");
 
 const initCronJobs = () => {
@@ -80,6 +81,16 @@ const initCronJobs = () => {
       );
     } catch (err) {
       logger.error("[CRON] Daily stats failed:", err);
+    }
+  });
+
+  // ── 5. Remove expired demo accounts — Every hour ──
+  cron.schedule("0 * * * *", async () => {
+    try {
+      const removed = await removeExpiredDemoUsers();
+      logger.info(`[CRON] Demo cleanup: ${removed} accounts removed`);
+    } catch (err) {
+      logger.error("[CRON] Demo cleanup failed:", err);
     }
   });
 

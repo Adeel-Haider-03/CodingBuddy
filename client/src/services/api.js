@@ -9,6 +9,7 @@ const api = axios.create({
 // Auth
 export const signup = (data) => api.post("/auth/signup", data);
 export const login = (data) => api.post("/auth/login", data);
+export const demoLogin = () => api.post("/auth/demo");
 export const logout = () => api.post("/auth/logout");
 
 // Profile

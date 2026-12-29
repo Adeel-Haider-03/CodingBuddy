@@ -5,6 +5,7 @@ const ConnectionRequest = require("../models/connectionRequest");
 const Notification = require("../models/notification");
 const User = require("../models/user");
 const AppError = require("../utils/AppError");
+const { isDemoWorld } = require("../utils/demo");
 const { getIO, getOnlineUsers } = require("../config/socket");
 
 // Send connection request (interested / ignored)
@@ -25,7 +26,8 @@ connectionRouter.post(
       }
 
       const toUser = await User.findById(toUserId);
-      if (!toUser) {
+      // Demo and real accounts can't reach each other
+      if (!toUser || isDemoWorld(toUser) !== isDemoWorld(fromUser)) {
         throw new AppError("User not found", 404);
       }
 

@@ -141,6 +141,7 @@ cd client && npm run dev
 |--------|----------|-------------|
 | POST | `/api/v1/auth/signup` | Create account |
 | POST | `/api/v1/auth/login` | Login |
+| POST | `/api/v1/auth/demo` | Start a temporary demo account |
 | POST | `/api/v1/auth/logout` | Logout |
 | GET | `/api/v1/profile/view` | View profile |
 | PATCH | `/api/v1/profile/update` | Update profile |
@@ -157,6 +158,12 @@ cd client && npm run dev
 | POST | `/api/v1/ai/chat-assist` | AI chat assistant |
 | POST | `/api/v1/ai/resume-review` | AI profile review |
 | POST | `/api/v1/ai/project-ideas` | AI project recommendations |
+
+## Demo
+
+**Try the demo** on the home or login page signs a visitor in without a password. Each visitor gets a
+private account that is deleted after 24 hours. Demo accounts see only sample profiles, and real users
+never see demo or sample accounts. Photo upload, password change and account deletion are turned off.
 
 ## Docker Deployment
 

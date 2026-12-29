@@ -92,6 +92,12 @@ const userSchema = new mongoose.Schema(
         message: "Please enter a valid URL",
       },
     },
+    // "demo" = temporary visitor account, "sample" = fictional profile shown in the demo
+    accountType: {
+      type: String,
+      enum: ["real", "demo", "sample"],
+      default: "real",
+    },
     isOnline: {
       type: Boolean,
       default: false,

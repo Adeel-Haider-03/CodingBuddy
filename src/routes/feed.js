@@ -3,6 +3,7 @@ const feedRouter = express.Router();
 const { userAuth } = require("../middlewares/userAuth");
 const User = require("../models/user");
 const ConnectionRequest = require("../models/connectionRequest");
+const { visibleTo } = require("../utils/demo");
 
 const SAFE_DATA = "firstName lastName photoUrl about skills age gender";
 
@@ -35,6 +36,7 @@ feedRouter.get("/", userAuth, async (req, res, next) => {
       feed = await User.aggregate([
         {
           $match: {
+            ...visibleTo(loggedInUser),
             _id: {
               $nin: [...Array.from(hideFromFeed).map((id) => {
                 const mongoose = require("mongoose");
@@ -81,6 +83,7 @@ feedRouter.get("/", userAuth, async (req, res, next) => {
     } else {
       // No skills — fall back to regular query
       feed = await User.find({
+        ...visibleTo(loggedInUser),
         _id: {
           $nin: Array.from(hideFromFeed),
           $ne: loggedInUser._id,
@@ -94,6 +97,7 @@ feedRouter.get("/", userAuth, async (req, res, next) => {
 
     // Get total count for pagination metadata
     const totalCount = await User.countDocuments({
+      ...visibleTo(loggedInUser),
       _id: {
         $nin: Array.from(hideFromFeed),
         $ne: loggedInUser._id,

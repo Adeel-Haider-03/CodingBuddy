@@ -1,6 +1,7 @@
 const express = require("express");
 const profileRouter = express.Router();
 const { userAuth } = require("../middlewares/userAuth");
+const { blockDemo } = require("../middlewares/blockDemo");
 const { validateUpdate } = require("../utils/helper");
 const bcrypt = require("bcrypt");
 const AppError = require("../utils/AppError");
@@ -42,6 +43,7 @@ profileRouter.patch("/update", userAuth, async (req, res, next) => {
 profileRouter.patch(
   "/photo",
   userAuth,
+  blockDemo,
   upload.single("photo"),
   async (req, res, next) => {
     try {
@@ -65,7 +67,7 @@ profileRouter.patch(
 );
 
 // Change password
-profileRouter.patch("/changePassword", userAuth, async (req, res, next) => {
+profileRouter.patch("/changePassword", userAuth, blockDemo, async (req, res, next) => {
   try {
     const user = req.user;
     const { password, newPassword, confirmPassword } = req.body;
@@ -100,7 +102,7 @@ profileRouter.patch("/changePassword", userAuth, async (req, res, next) => {
 });
 
 // Delete own account (authenticated)
-profileRouter.delete("/delete", userAuth, async (req, res, next) => {
+profileRouter.delete("/delete", userAuth, blockDemo, async (req, res, next) => {
   try {
     await req.user.deleteOne();
 
