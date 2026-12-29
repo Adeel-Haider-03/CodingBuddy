@@ -5,6 +5,7 @@ const bcrypt = require("bcrypt");
 const User = require("../models/user");
 const AppError = require("../utils/AppError");
 const { authLimiter } = require("../middlewares/rateLimiter");
+const { createDemoUser, DEMO_LIFETIME_MS } = require("../utils/demo");
 
 // Rate limit auth endpoints
 authRouter.use(authLimiter);
@@ -78,6 +79,29 @@ authRouter.post("/login", async (req, res, next) => {
     res.json({
       success: true,
       message: "Login successful",
+      data: user,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// One-click demo: signs the visitor in to their own temporary account
+authRouter.post("/demo", async (req, res, next) => {
+  try {
+    const user = await createDemoUser();
+    const token = await user.getJWT();
+
+    res.cookie("token", token, {
+      expires: new Date(Date.now() + DEMO_LIFETIME_MS),
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    });
+
+    res.status(201).json({
+      success: true,
+      message: "Demo account ready",
       data: user,
     });
   } catch (error) {

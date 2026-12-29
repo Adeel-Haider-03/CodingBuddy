@@ -6,6 +6,7 @@ const { generateResponse } = require("../config/gemini");
 const User = require("../models/user");
 const ConnectionRequest = require("../models/connectionRequest");
 const AppError = require("../utils/AppError");
+const { visibleTo } = require("../utils/demo");
 
 // AI-specific rate limiter — 20 requests per 15 minutes per IP
 const aiLimiter = rateLimit({
@@ -38,6 +39,7 @@ aiRouter.post("/match", userAuth, async (req, res, next) => {
     });
 
     const candidates = await User.find({
+      ...visibleTo(me),
       _id: { $nin: [...exclude], $ne: me._id },
     })
       .select("firstName lastName skills about githubUrl")

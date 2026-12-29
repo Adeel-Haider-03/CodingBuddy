@@ -4,6 +4,7 @@ import { login as loginApi } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { motion } from "framer-motion";
 import toast from "react-hot-toast";
+import DemoButton from "../components/DemoButton";
 
 export default function Login() {
   const [form, setForm] = useState({ emailId: "", password: "" });
@@ -44,6 +45,7 @@ export default function Login() {
             {loading ? "Logging in..." : "Log In"}
           </button>
         </form>
+        <DemoButton className="btn btn-lg" style={{ width: "100%", marginTop: "0.75rem" }} />
         <p className="auth-footer">
           Don't have an account? <Link to="/signup">Sign up</Link>
         </p>

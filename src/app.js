@@ -9,6 +9,10 @@ const path = require("path");
 
 const app = express();
 
+// The app runs behind one proxy (Nginx or the host's load balancer). Without this,
+// every visitor shares the proxy's IP address and therefore one rate limit.
+app.set("trust proxy", 1);
+
 app.use(
   cors({
     origin: process.env.CORS_ORIGIN || "http://localhost:5173",

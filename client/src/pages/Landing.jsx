@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
+import DemoButton from "../components/DemoButton";
 
 export default function Landing() {
   return (
@@ -31,6 +32,7 @@ export default function Landing() {
           <Link to="/login" className="btn btn-lg">
             Sign In
           </Link>
+          <DemoButton className="btn btn-lg" />
         </div>
         
         <motion.div 
